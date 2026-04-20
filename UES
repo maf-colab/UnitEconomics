@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Unit Economics Scoring Engine (UES)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+        
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1e40af;
+        }
+
+        body { 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+            min-height: 100vh;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+            border-radius: 16px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .score-circle {
+            transition: stroke-dashoffset 0.8s ease-out;
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+
+        select {
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%2364748b' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right 0.75rem center;
+            background-size: 1.25rem;
+        }
+
+        .fix-card {
+            border-left: 4px solid #2563eb;
+            background: #ffffff;
+        }
+
+        @media print {
+            .no-print { display: none; }
+            body { background: white; }
+            .glass-card { border: 1px solid #eee; box-shadow: none; }
+        }
+    </style>
+</head>
+<body class="py-6 px-4 md:py-12">
+    <div id="app" class="max-w-6xl mx-auto">
+        
+        <!-- Top Navigation / Header -->
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-10 gap-6">
+            <div>
+                <div class="flex items-center gap-3 mb-2">
+                    <div class="bg-blue-600 p-2 rounded-lg shadow-lg">
+                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg>
+                    </div>
+                    <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight">Unit Economics Scoring Engine (UES)</h1>
+                </div>
+                <p class="text-slate-500 font-medium ml-11">Precision Unit Economics for Tourism Ventures</p>
+            </div>
+            
+            <div class="flex items-center gap-3 no-print">
+                <button onclick="window.print()" class="flex items-center gap-2 bg-white text-slate-700 font-bold px-5 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 transition shadow-sm">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
+                    Export Report
+                </button>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <!-- Left Column: Inputs -->
+            <div class="lg:col-span-8 space-y-8">
+                
+                <!-- Profile Toggle -->
+                <section class="glass-card p-6 border-l-4 border-blue-600 shadow-sm">
+                    <h2 class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-4">Assessment Profile</h2>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        <button onclick="setProfile('SME')" id="btn-SME" class="profile-btn border-2 border-slate-100 p-3 rounded-xl text-center hover:border-blue-200 transition">
+                            <span class="block text-sm font-bold text-slate-700">SME Operator</span>
+                        </button>
+                        <button onclick="setProfile('Hotel')" id="btn-Hotel" class="profile-btn border-2 border-slate-100 p-3 rounded-xl text-center hover:border-blue-200 transition">
+                            <span class="block text-sm font-bold text-slate-700">Lodge / Hotel</span>
+                        </button>
+                        <button onclick="setProfile('Tech')" id="btn-Tech" class="profile-btn border-2 border-slate-100 p-3 rounded-xl text-center hover:border-blue-200 transition">
+                            <span class="block text-sm font-bold text-slate-700">Travel Tech</span>
+                        </button>
+                        <button onclick="setProfile('Standard')" id="btn-Standard" class="profile-btn border-2 border-blue-500 bg-blue-50 p-3 rounded-xl text-center">
+                            <span class="block text-sm font-bold text-blue-700">Standard</span>
+                        </button>
+                    </div>
+                </section>
+
+                <!-- Dimensions Container -->
+                <div class="space-y-6">
+                    
+                    <!-- Dimension 1: Unit Profitability -->
+                    <div class="glass-card p-8 shadow-sm">
+                        <div class="flex justify-between items-start mb-6">
+                            <div>
+                                <h3 class="text-xl font-bold text-slate-900">1. Unit Profitability</h3>
+                                <p class="text-sm text-slate-500 italic">Foundation of the economic model</p>
+                            </div>
+                            <span class="bg-blue-100 text-blue-700 text-[10px] font-bold px-2 py-1 rounded-md uppercase">High Priority</span>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            <div class="space-y-2">
+                                <label class="text-xs font-bold text-slate-600 uppercase">Contribution Margin</label>
+                                <select onchange="calculate()" data-dim="unit" class="w-full bg-slate-50 border border-slate-200 rounded-lg p-3 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                                    <option value="0">&lt;30% (Broken)</option>
+                                    <option value="1">30–40% (Weak)</option>
+                                    <option value="2" selected>40–50% (Base)</option>
+                                    <option value="3">50–70% (Strong)</option>
+                                    <option value="4">&gt;70% (Elite)</option>
+                                </select>
+                            </div>
+                            <div class="space-y-2">
+                                <label class="text-xs font-bold text-slate-600 uppercase">Gross Margin %</label>
+                                <select onchange="calculate()" data-dim="unit" class="w-full bg-slate-50 border border-slate-200 rounded-lg p-3 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                                    <option value="0">&lt;30% (Broken)</option>
+                                    <option value="1">30–40% (Weak)</option>
+                                    <option value="2" selected>40–50% (Base)</option>
+                                    <option value="3">50–70% (Strong)</option>
+                                    <option value="4">&gt;70% (Elite)</option>
+                                </select>
+                            </div>
+                            <div class="space-y-2">
+                                <label class="text-xs font-bold text-slate-600 uppercase">CCAM (Contribution-CAC)</label>
+                                <select onchange="calculate()" data-dim="unit" class="w-full bg-slate-50 border border-slate-200 rounded-lg p-3 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                                    <option value="0">Negative (Loss)</option>
+                                    <option value="1">€0–20 (Fragile)</option>
+                                    <option value="2" selected>€20–50 (Base)</option>
+                                    <option value="3">€50–100 (Strong)</option>
+                                    <option value="4">&gt;€100 (Elite)</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Dimension 2: Growth Efficiency -->
+                    <div class="glass-card p-8 shadow-sm">
+                        <div class="flex justify-between items-start mb-6">
+                            <div>
+                                <h3 class="text-xl font-bold text-slate-900">2. Growth Efficiency</h3>
+                                <p class="text-sm text-slate-500 italic">Scaling potential and CAC health</p>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            <div class="space-y-2">
+                                <label class="text-xs font-bold text-slate-600 uppercase">LTV/CAC Ratio</label>
+                                <select onchange="calculate()" data-dim="growth" class="w-full bg-slate-50 border border-slate-200 rounded-lg p-3 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                                    <option value="0">&lt;1 (Broken)</option>
+                                    <option value="1">1–2 (Weak)</option>
+                                    <option value="2" selected>2–3 (Functional)</option>
+                                    <option value="3">3–5 (Strong)</option>
+                                    <option value="4">&gt;5 (Elite)</option>
+                                </select>
+                            </div>
+                            <div class="space-y-2">
+                                <label class="text-xs font-bold text-slate-600 uppercase">CAC Payback</label>
+                                <select onchange="calculate()" data-dim="growth" class="w-full bg-slate-50 border border-slate-200 rounded-lg p-3 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                                    <option value="0">&gt;18m (Poor)</option>
+                                    <option value="1">12–18m (Fair)</option>
+                                    <option value="2" selected>6–12m (Good)</option>
+                                    <option value="3">3–6m (Great)</option>
+                                    <option value="4">&lt;3m (Elite)</option>
+                                </select>
+                            </div>
+                            <div class="space-y-2">
+                                <label class="text-xs font-bold text-slate-600 uppercase">CAC Trend</label>
+                                <select onchange="calculate()" data-dim="growth" class="w-full bg-slate-50 border border-slate-200 rounded-lg p-3 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                                    <option value="0">Increasing</option>
+                                    <option value="2" selected>Flat</option>
+                                    <option value="4">Decreasing</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Middle Grid: Demand & Capacity -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="glass-card p-6 shadow-sm">
+                            <h3 class="text-lg font-bold text-slate-900 mb-1">3. Demand Quality</h3>
+                            <p class="text-xs text-slate-400 mb-4 italic">Customer loyalty & channel mix</p>
+                            <div class="space-y-4">
+                                <div class="flex flex-col gap-1">
+                                    <span class="text-[10px] font-bold text-slate-400 uppercase">Repeat Rate</span>
+                                    <select onchange="calculate()" data-dim="demand" class="bg-slate-50 border border-slate-200 rounded-lg p-2 text-sm outline-none">
+                                        <option value="0">&lt;10%</option><option value="1">10–25%</option><option value="2" selected>25–40%</option><option value="3">40–60%</option><option value="4">&gt;60%</option>
+                                    </select>
+                                </div>
+                                <div class="flex flex-col gap-1">
+                                    <span class="text-[10px] font-bold text-slate-400 uppercase">OTA Dependency</span>
+                                    <select onchange="calculate()" data-dim="demand" class="bg-slate-50 border border-slate-200 rounded-lg p-2 text-sm outline-none">
+                                        <option value="0">&gt;70% (Risk)</option><option value="1">50–70%</option><option value="2" selected>30–50%</option><option value="3">15–30%</option><option value="4">&lt;15% (Direct)</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="glass-card p-6 shadow-sm">
+                            <h3 class="text-lg font-bold text-slate-900 mb-1">4. Capacity & Ops</h3>
+                            <p class="text-xs text-slate-400 mb-4 italic">Asset utilization & tech level</p>
+                            <div class="space-y-4">
+                                <div class="flex flex-col gap-1">
+                                    <span class="text-[10px] font-bold text-slate-400 uppercase">Utilization Rate</span>
+                                    <select onchange="calculate()" data-dim="capacity" class="bg-slate-50 border border-slate-200 rounded-lg p-2 text-sm outline-none">
+                                        <option value="0">&lt;40%</option><option value="1">40–55%</option><option value="2" selected>55–70%</option><option value="3">70–85%</option><option value="4">&gt;85%</option>
+                                    </select>
+                                </div>
+                                <div class="flex flex-col gap-1">
+                                    <span class="text-[10px] font-bold text-slate-400 uppercase">Scalability</span>
+                                    <select onchange="calculate()" data-dim="capacity" class="bg-slate-50 border border-slate-200 rounded-lg p-2 text-sm outline-none">
+                                        <option value="0">Manual</option><option value="2" selected>Semi-Automated</option><option value="4">Full Tech-Led</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Final Row: Rev Quality & Risk -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="glass-card p-6 bg-slate-900 text-white shadow-lg">
+                            <h3 class="text-lg font-bold mb-1">5. Revenue Quality</h3>
+                            <p class="text-xs text-slate-500 mb-4 italic">Pricing power and trends</p>
+                            <div class="grid grid-cols-2 gap-4">
+                                <select onchange="calculate()" data-dim="rev" class="bg-slate-800 border-none text-white rounded-lg p-2 text-xs outline-none">
+                                    <option value="0">AOV Falling</option><option value="2" selected>AOV Flat</option><option value="4">AOV Rising</option>
+                                </select>
+                                <select onchange="calculate()" data-dim="rev" class="bg-slate-800 border-none text-white rounded-lg p-2 text-xs outline-none">
+                                    <option value="0">Discount Driven</option><option value="2" selected>Market Based</option><option value="4">Premium Pricing</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="glass-card p-6 border-2 border-slate-200 shadow-sm">
+                            <h3 class="text-lg font-bold text-slate-900 mb-1">6. Risk & Stability</h3>
+                            <p class="text-xs text-slate-400 mb-4 italic">Defensibility & seasonality</p>
+                            <div class="grid grid-cols-2 gap-4">
+                                <select onchange="calculate()" data-dim="risk" class="bg-white border border-slate-200 rounded-lg p-2 text-xs outline-none">
+                                    <option value="0">High Seasonality</option><option value="2" selected>Medium</option><option value="4">Hedged/Stable</option>
+                                </select>
+                                <select onchange="calculate()" data-dim="risk" class="bg-white border border-slate-200 rounded-lg p-2 text-xs outline-none">
+                                    <option value="0">Volatile</option><option value="2" selected>Predictable</option><option value="4">Highly Predictable</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Results & Score -->
+            <div class="lg:col-span-4 space-y-6">
+                
+                <!-- Main Score Card -->
+                <div class="glass-card p-8 text-center sticky top-8 shadow-xl border-t-8 border-blue-600 bg-white">
+                    <h3 class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-6">Assessment Result</h3>
+                    
+                    <div class="relative inline-flex items-center justify-center mb-6">
+                        <svg class="w-44 h-44">
+                            <circle cx="88" cy="88" r="80" stroke="#f1f5f9" stroke-width="12" fill="none" />
+                            <circle id="progress-circle" class="score-circle" cx="88" cy="88" r="80" stroke="#2563eb" stroke-width="12" fill="none" stroke-dasharray="502.65" stroke-dashoffset="502.65" stroke-linecap="round" />
+                        </svg>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center">
+                            <span id="final-score" class="text-6xl font-black text-slate-900 leading-none">0</span>
+                            <span class="text-[10px] font-black text-slate-400 uppercase tracking-tighter mt-1">UES Pts</span>
+                        </div>
+                    </div>
+
+                    <div id="status-badge" class="px-4 py-1.5 rounded-full text-xs font-extrabold uppercase inline-block mb-8 bg-blue-100 text-blue-700">
+                        Calculating...
+                    </div>
+
+                    <div class="text-left space-y-5 border-t border-slate-100 pt-6">
+                        <div>
+                            <span class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Strategic Diagnosis</span>
+                            <p id="diag-text" class="text-sm font-semibold text-slate-700 leading-snug italic">Waiting for input data...</p>
+                        </div>
+                        <div>
+                            <span class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Capital Recommendation</span>
+                            <p id="cap-fit" class="text-lg font-extrabold text-blue-600">Calculating...</p>
+                        </div>
+                    </div>
+
+                    <!-- Unit Profitability Critical Guardrail -->
+                    <div id="unit-guardrail" class="mt-8 p-4 bg-red-50 border border-red-100 rounded-2xl text-left hidden">
+                        <div class="flex gap-3">
+                            <div class="mt-0.5 shrink-0"><svg class="w-5 h-5 text-red-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"></path></svg></div>
+                            <div>
+                                <h4 class="text-[10px] font-black text-red-700 uppercase mb-0.5">Critical Reality Check</h4>
+                                <p class="text-[11px] text-red-600 font-medium leading-tight">Unit Profitability is dangerously low. The core model is not currently investable regardless of total score.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Redesigned Immediate Fix List Section -->
+                    <div class="mt-10 pt-6 border-t border-slate-100 text-left">
+                        <h3 class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4 flex items-center">
+                            <svg class="w-3.5 h-3.5 mr-2 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
+                            Immediate Fix List
+                        </h3>
+                        <div id="fix-container" class="space-y-3">
+                            <!-- Dynamic recommendations will appear here -->
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <footer class="mt-16 text-center border-t border-slate-200 pt-10 pb-20">
+            <p class="text-slate-400 text-[10px] font-black uppercase tracking-[0.2em]">&copy; 2024 Unit Economics Scoring Engine | Tourism Venture Analysis V2.1</p>
+        </footer>
+    </div>
+
+    <script>
+        const config = {
+            SME: { weights: { unit: 0.35, growth: 0.15, demand: 0.15, capacity: 0.25, rev: 0.05, risk: 0.05 } },
+            Hotel: { weights: { unit: 0.25, growth: 0.10, demand: 0.15, capacity: 0.30, rev: 0.10, risk: 0.10 } },
+            Tech: { weights: { unit: 0.20, growth: 0.40, demand: 0.15, capacity: 0.10, rev: 0.10, risk: 0.05 } },
+            Standard: { weights: { unit: 0.25, growth: 0.25, demand: 0.15, capacity: 0.15, rev: 0.10, risk: 0.10 } }
+        };
+
+        let currentProfile = 'Standard';
+
+        function setProfile(type) {
+            currentProfile = type;
+            document.querySelectorAll('.profile-btn').forEach(btn => {
+                btn.classList.remove('border-blue-500', 'bg-blue-50');
+                btn.classList.add('border-slate-100');
+                btn.querySelector('span').classList.remove('text-blue-700');
+                btn.querySelector('span').classList.add('text-slate-700');
+            });
+            const active = document.getElementById(`btn-${type}`);
+            active.classList.add('border-blue-500', 'bg-blue-50');
+            active.querySelector('span').classList.add('text-blue-700');
+            calculate();
+        }
+
+        function calculate() {
+            const dims = ['unit', 'growth', 'demand', 'capacity', 'rev', 'risk'];
+            const scores = {};
+            
+            dims.forEach(dim => {
+                const elements = document.querySelectorAll(`select[data-dim="${dim}"]`);
+                let total = 0;
+                elements.forEach(el => total += parseInt(el.value));
+                scores[dim] = total / elements.length;
+            });
+
+            const unitScore = scores['unit'];
+            document.getElementById('unit-guardrail').classList.toggle('hidden', unitScore >= 2);
+
+            const weights = config[currentProfile].weights;
+            let rawScore = 0;
+            dims.forEach(dim => rawScore += scores[dim] * weights[dim]);
+            
+            const finalScore = Math.round((rawScore / 4) * 100);
+            updateUI(finalScore, scores);
+        }
+
+        function updateUI(score, dimScores) {
+            const display = document.getElementById('final-score');
+            const circle = document.getElementById('progress-circle');
+            const circumference = 502.65;
+            const offset = circumference - (score / 100) * circumference;
+            circle.style.strokeDashoffset = offset;
+            display.innerText = score;
+
+            const badge = document.getElementById('status-badge');
+            const diag = document.getElementById('diag-text');
+            const fit = document.getElementById('cap-fit');
+            
+            if (score <= 40) {
+                badge.className = "px-4 py-1.5 rounded-full text-[10px] font-extrabold uppercase inline-block mb-8 bg-red-100 text-red-700 border border-red-200";
+                badge.innerText = "Critical Risk";
+                diag.innerText = "Business fundamentals are negative or zero. Significant restructuring required before any capital infusion.";
+                fit.innerText = "Grant Funding / TA";
+            } else if (score <= 60) {
+                badge.className = "px-4 py-1.5 rounded-full text-[10px] font-extrabold uppercase inline-block mb-8 bg-orange-100 text-orange-700 border border-orange-200";
+                badge.innerText = "Fixable Weakness";
+                diag.innerText = "The model has valid revenue but thin margins. Scale would likely increase financial pressure rather than relieve it.";
+                fit.innerText = "Impact / Blended Debt";
+            } else if (score <= 75) {
+                badge.className = "px-4 py-1.5 rounded-full text-[10px] font-extrabold uppercase inline-block mb-8 bg-yellow-100 text-yellow-700 border border-yellow-200";
+                badge.innerText = "Functional Core";
+                diag.innerText = "Positive economics and stable demand. Focus on automating operations to prepare for growth capital.";
+                fit.innerText = "Commercial Debt / RBF";
+            } else if (score <= 88) {
+                badge.className = "px-4 py-1.5 rounded-full text-[10px] font-extrabold uppercase inline-block mb-8 bg-emerald-100 text-emerald-700 border border-emerald-200";
+                badge.innerText = "High Performance";
+                diag.innerText = "Efficient customer acquisition and strong asset utilization. Highly defensible against market volatility.";
+                fit.innerText = "Mezzanine / Growth Equity";
+            } else {
+                badge.className = "px-4 py-1.5 rounded-full text-[10px] font-extrabold uppercase inline-block mb-8 bg-blue-100 text-blue-700 border border-blue-200";
+                badge.innerText = "Elite Venture Grade";
+                diag.innerText = "Top-tier unit economics with exponential scalability. Ideally suited for aggressive expansion.";
+                fit.innerText = "Venture Capital";
+            }
+
+            const fixContainer = document.getElementById('fix-container');
+            fixContainer.innerHTML = '';
+            
+            const fixMap = {
+                unit: "Profitability: Overhaul pricing structure or supplier contracts to protect margins.",
+                growth: "Growth: Shorten CAC payback cycle before increasing marketing spend.",
+                demand: "Channel Mix: Reduce 3rd-party commission reliance by investing in direct bookings.",
+                capacity: "Efficiency: Optimize off-peak utilization to lower fixed-cost burden per guest.",
+                rev: "Revenue: Implement premium dynamic pricing to stop discount reliance.",
+                risk: "Stability: Diversify product offerings to bridge seasonal revenue gaps."
+            };
+
+            const sortedDims = Object.keys(dimScores).sort((a,b) => dimScores[a] - dimScores[b]);
+            let count = 0;
+            sortedDims.forEach(dim => {
+                if(dimScores[dim] < 3.2 && count < 3) {
+                    const div = document.createElement('div');
+                    div.className = "p-3 bg-white border border-slate-100 rounded-xl flex gap-2 items-start shadow-sm fix-card";
+                    div.innerHTML = `
+                        <span class="text-[11px] font-bold text-slate-700 leading-tight">${fixMap[dim]}</span>
+                    `;
+                    fixContainer.appendChild(div);
+                    count++;
+                }
+            });
+
+            if (count === 0) {
+                fixContainer.innerHTML = `<div class="p-4 bg-blue-50 text-[11px] font-bold text-blue-600 rounded-xl text-center">No high-priority fixes detected. Strategy is optimized.</div>`;
+            }
+        }
+
+        window.onload = calculate;
+    </script>
+</body>
+</html>
